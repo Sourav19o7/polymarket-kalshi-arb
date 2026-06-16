@@ -1,0 +1,10 @@
+# Curated Polymarket <-> Kalshi market pairs.
+# IMPORTANT: only add a pair after confirming BOTH markets resolve identically
+# (same event, same resolution source, same date). A mismatched pair can lose
+# real money on execution. Copy this file to pairs.yaml and fill in real IDs.
+pairs:
+  - label: "Example: Event X happens by date Y"
+    poly_yes_token: "REPLACE_WITH_POLYMARKET_YES_TOKEN_ID"
+    poly_no_token: "REPLACE_WITH_POLYMARKET_NO_TOKEN_ID"
+    kalshi_ticker: "REPLACE-WITH-KALSHI-TICKER"
+    resolution_notes: "Describe how you confirmed both resolve the same way."
