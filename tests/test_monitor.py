@@ -34,9 +34,11 @@ def test_polymarket_normalize_book_sorts_and_floats():
     assert book.timestamp == 1000.0
 
 
-def test_kalshi_normalize_converts_cents_to_dollars():
+def test_kalshi_normalize_dollars_format_derives_buyable_asks():
+    # Current Kalshi API: orderbook_fp with yes_dollars/no_dollars (dollar strings).
     from arb.adapters.kalshi import normalize_book
-    raw = {"yes": [[55, 100], [54, 200]], "no": [[40, 50], [38, 70]]}
+    raw = {"yes_dollars": [["0.55", "100"], ["0.54", "200"]],
+           "no_dollars": [["0.40", "50"], ["0.38", "70"]]}
     yes_book = normalize_book(raw, Outcome.YES, timestamp=1000.0)
     # buyable YES asks derived from NO bids: 1-0.40=0.60 (size50), 1-0.38=0.62 (size70)
     assert [round(a.price, 2) for a in yes_book.asks] == [0.60, 0.62]
@@ -46,6 +48,26 @@ def test_kalshi_normalize_converts_cents_to_dollars():
     # buyable NO asks derived from YES bids: 1-0.55=0.45 (size100), 1-0.54=0.46 (size200)
     assert [round(a.price, 2) for a in no_book.asks] == [0.45, 0.46]
     assert no_book.asks[0].size == 100
+
+
+def test_kalshi_normalize_legacy_cents_format_still_supported():
+    from arb.adapters.kalshi import normalize_book
+    raw = {"yes": [[55, 100]], "no": [[40, 50]]}
+    yes_book = normalize_book(raw, Outcome.YES, timestamp=1000.0)
+    assert round(yes_book.asks[0].price, 2) == 0.60  # 1 - 0.40
+    assert yes_book.asks[0].size == 50
+
+
+def test_kalshi_normalize_matches_live_prod_sample():
+    # Real prod book observed 2026-06-17: no bid at $0.77 -> YES ask should be 0.23.
+    from arb.adapters.kalshi import normalize_book
+    raw = {"no_dollars": [["0.7700", "4000.00"]], "yes_dollars": []}
+    yes_book = normalize_book(raw, Outcome.YES, timestamp=1000.0)
+    assert round(yes_book.asks[0].price, 4) == 0.23
+    assert yes_book.asks[0].size == 4000.0
+    # No yes bids -> NO is unbuyable here (no asks).
+    no_book = normalize_book(raw, Outcome.NO, timestamp=1000.0)
+    assert no_book.asks == ()
 
 
 class FakeExchange:

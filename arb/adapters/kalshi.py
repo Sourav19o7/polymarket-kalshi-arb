@@ -11,18 +11,34 @@ from arb.models import Level, OrderBook, Order, Side
 def normalize_book(raw: dict, outcome: Outcome, timestamp: float) -> OrderBook:
     """Convert a Kalshi orderbook dict into a normalized buyable OrderBook.
 
-    Kalshi returns `yes` and `no` arrays of [price_cents, size] resting BIDS.
-    The price to BUY a YES contract equals (1 - best NO bid) in dollars, so the
-    buyable YES asks are derived from the opposite side's resting bids.
+    Current Kalshi API (`orderbook_fp`) returns `yes_dollars` and `no_dollars`
+    arrays of [price_dollars, size] resting BIDS (prices are dollar strings,
+    NOT cents). For backward-compat we also accept the legacy `yes`/`no` arrays.
+
+    To BUY a YES contract you match against a resting NO bid, so the buyable YES
+    ask price equals (1 - best NO bid). Buyable asks for an outcome are therefore
+    derived from the opposite side's resting bids; same-side bids stay as bids.
     """
-    opp = raw.get("no" if outcome is Outcome.YES else "yes", []) or []
+    def rows(dollars_key: str, legacy_key: str, legacy_cents: bool):
+        if raw.get(dollars_key) is not None:
+            return [(float(p), float(s)) for p, s in raw[dollars_key]]
+        legacy = raw.get(legacy_key) or []
+        div = 100.0 if legacy_cents else 1.0
+        return [(float(p) / div, float(s)) for p, s in legacy]
+
+    if outcome is Outcome.YES:
+        opp = rows("no_dollars", "no", legacy_cents=True)
+        same = rows("yes_dollars", "yes", legacy_cents=True)
+    else:
+        opp = rows("yes_dollars", "yes", legacy_cents=True)
+        same = rows("no_dollars", "no", legacy_cents=True)
+
     asks = sorted(
-        (Level(round(1.0 - cents / 100.0, 4), float(size)) for cents, size in opp),
+        (Level(round(1.0 - price, 4), size) for price, size in opp),
         key=lambda l: l.price,
     )
-    same = raw.get("yes" if outcome is Outcome.YES else "no", []) or []
     bids = sorted(
-        (Level(cents / 100.0, float(size)) for cents, size in same),
+        (Level(price, size) for price, size in same),
         key=lambda l: l.price,
         reverse=True,
     )
@@ -43,7 +59,8 @@ class KalshiAdapter:
             f"{self._base_url}/trade-api/v2/markets/{ref}/orderbook"
         )
         resp.raise_for_status()
-        raw = resp.json().get("orderbook", {})
+        payload = resp.json()
+        raw = payload.get("orderbook_fp") or payload.get("orderbook") or {}
         return normalize_book(raw, outcome, timestamp=time.time())
 
     async def place_order(self, order: Order) -> dict:
