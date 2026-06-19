@@ -128,3 +128,25 @@ pairs.yaml → pairs registry → monitor loop
 2. **Wire execution last.** Add `executor.py` (stage + confirm-to-submit)
    once the detector is trusted. The architecture supports this as a clean
    bolt-on; no rework of earlier modules.
+
+## 8. Implementation addendum (corrections found during live testing — 2026-06-20)
+
+These supersede earlier statements where they conflict:
+
+- **Kalshi prices are in DOLLARS, not cents.** Section 3's "Kalshi in cents
+  (1–99)" reflected older docs. The current Kalshi API returns an `orderbook_fp`
+  object with `yes_dollars`/`no_dollars` arrays of `[price_dollars, size]`, and
+  market objects use `_dollars`/`_fp` suffixed fields. The adapter parses this
+  (legacy cents kept as a fallback). Verified live against prod.
+- **Read paths use async `httpx`, not the vendor SDKs.** Both adapters fetch
+  order books over `httpx` (Kalshi REST with RSA-PSS signing; Polymarket public
+  `/book`). `py-clob-client` is used only for Polymarket order *placement*, since
+  its sync client would block the async monitor loop.
+- **Auth.** Kalshi signs every request (`timestamp + METHOD + path`, RSA-PSS over
+  SHA-256) via an `httpx.Auth` hook in `arb/adapters/kalshi_auth.py`. Polymarket
+  reads need no auth.
+- **Tooling added beyond the original plan:** `arb/discovery.py` (find candidate
+  pairs), `live_scan.py` (headless detector), `verify_kalshi.py` /
+  `verify_polymarket.py` (live read-path checks).
+- **Access note.** Kalshi prod is US-only/geofenced; it was reachable in testing
+  only via VPN. The live tool must run from an allowed connection.

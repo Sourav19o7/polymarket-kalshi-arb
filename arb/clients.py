@@ -10,12 +10,20 @@ import os
 import httpx
 
 
+POLYMARKET_CLOB = "https://clob.polymarket.com"
+
+
+def build_polymarket_http() -> tuple[httpx.AsyncClient, str]:
+    """Async HTTP client for Polymarket public read endpoints (no creds needed)."""
+    return httpx.AsyncClient(timeout=15.0), POLYMARKET_CLOB
+
+
 def build_polymarket_client():
-    """Construct a py-clob-client from env. See py-clob-client docs for the
-    exact auth flow (API creds derived from your Polygon private key)."""
+    """Construct a py-clob-client for EXECUTION from env (needs the Polygon
+    private key). Only required to place orders, not to read books."""
     from py_clob_client.client import ClobClient
     return ClobClient(
-        host="https://clob.polymarket.com",
+        host=POLYMARKET_CLOB,
         key=os.environ["POLY_PRIVATE_KEY"],
         chain_id=137,
         funder=os.environ.get("POLY_FUNDER_ADDRESS"),

@@ -57,7 +57,12 @@ class Dashboard(App):
 
     def action_stage(self) -> None:
         table = self.query_one("#table", DataTable)
-        label = table.get_row_at(table.cursor_row)[0]
+        if table.row_count == 0:
+            return
+        try:
+            label = table.get_row_at(table.cursor_row)[0]
+        except Exception:
+            return
         st = self._monitor.state.get(label)
         if st and st.opportunity and not st.stale:
             self._staged = st.opportunity
