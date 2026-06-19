@@ -8,3 +8,15 @@ pairs:
     poly_no_token: "REPLACE_WITH_POLYMARKET_NO_TOKEN_ID"
     kalshi_ticker: "REPLACE-WITH-KALSHI-TICKER"
     resolution_notes: "Describe how you confirmed both resolve the same way."
+
+  # A REAL resolution-verified example (as of 2026-06-20): both resolve on the
+  # July 2026 FOMC decision. Polymarket YES = "no change" (0 bps); Kalshi
+  # KXFEDDECISION-26JUL-H0 YES = "Fed maintains rate". Same event/source/date,
+  # YES/YES aligned. (No arbitrage edge at the time of writing — markets agreed
+  # ~0.73/0.75 — but it is a valid pair the detector can watch. Capital locks
+  # until the July 2026 announcement; always recheck wording before trading.)
+  - label: "Fed July 2026: no change / maintains rate"
+    poly_yes_token: "111604417349377875799825956621596386269673370070912696668140891647145772186047"
+    poly_no_token: "36015050921127306245266044699797268780268172446856063291868548314968920497494"
+    kalshi_ticker: "KXFEDDECISION-26JUL-H0"
+    resolution_notes: "VERIFIED 2026-06-20: Poly 'no change after July 2026 meeting' == Kalshi 26JUL-H0 'Fed maintains rate'. Same FOMC July 2026 decision."
