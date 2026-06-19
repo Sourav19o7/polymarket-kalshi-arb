@@ -19,6 +19,30 @@ The engine evaluates both directions, walks both order books to find the max
 size where the marginal matched pair is still profitable after fees, and reports
 the net edge.
 
+## Workflow at a glance
+
+**1. Verify the live read paths** (Polymarket needs no credentials):
+
+![verify read path](docs/screenshots/01_verify_polymarket.svg)
+
+**2. Find candidate pairs** across both platforms:
+
+![discovery](docs/screenshots/02_discovery.svg)
+
+**3. Run the headless detector** over your curated `pairs.yaml`:
+
+![live scan](docs/screenshots/03_live_scan.svg)
+
+**4. Watch + act in the live dashboard** — `Enter` stages a row, `c` confirms
+submission, `x` cancels. The staged panel shows the exact two orders before any
+money moves:
+
+![dashboard](docs/screenshots/dashboard.svg)
+
+**Tests** (35, fully covering the pure core):
+
+![tests](docs/screenshots/04_tests.svg)
+
 ## Setup
 
 ```bash
